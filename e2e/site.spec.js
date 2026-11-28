@@ -244,7 +244,7 @@ test('Project filters, direct links, dialogs, mobile navigation and contact enqu
   await page.locator('input[name="name"]').fill('Client & Co');
   await page.locator('input[name="email"]').fill('client@example.com');
   await page.locator('textarea').fill('Connect orders & follow-ups?');
-  await page.locator('button[type="submit"]').click();
+  await page.locator('#send-enquiry').click();
   await expect(page.locator('#form-status')).toHaveAttribute('data-state', 'success');
   await expect(page.locator('#form-status')).toContainText('submitted to our email service');
   expect(enquiry).toMatchObject({ name: 'Client & Co', email: 'client@example.com', service: 'AI automation', message: 'Connect orders & follow-ups?', _subject: 'Project enquiry: AI automation' });

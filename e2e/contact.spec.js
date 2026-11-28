@@ -19,7 +19,7 @@ test('Sending locks the form, prevents duplicate submissions and accepts boolean
     await route.fulfill({ json: { success: true } });
   });
   await fillEnquiry(page);
-  const button = page.locator('button[type="submit"]');
+  const button = page.locator('#send-enquiry');
   await button.click();
   await expect.poll(() => requests).toBe(1);
   await expect(button).toBeDisabled();
@@ -48,7 +48,7 @@ for (const failure of ['http', 'activation', 'invalid-json', 'missing-confirmati
       return route.fulfill({ json: { message: 'No confirmation' } });
     });
     await fillEnquiry(page);
-    await page.locator('button[type="submit"]').click();
+    await page.locator('#send-enquiry').click();
     await expect(page.locator('#form-status')).toHaveAttribute('data-state', 'error');
     await expect(page.locator('#form-status')).toContainText('could not confirm');
     await expect(page.locator('#email-fallback')).toBeVisible();
@@ -58,7 +58,7 @@ for (const failure of ['http', 'activation', 'invalid-json', 'missing-confirmati
     const draft = await page.locator('#draft-link').getAttribute('href');
     expect(draft).toMatch(/^mailto:neha@nehaaisolution\.in\?/);
     expect(decodeURIComponent(draft)).toContain('Connect orders & follow-ups?');
-    await page.locator('button[type="submit"]').click();
+    await page.locator('#send-enquiry').click();
     await expect(page.locator('#form-status')).toHaveAttribute('data-state', 'success');
     expect(requests).toBe(2);
     await expect(page.locator('#email-fallback')).toBeHidden();
@@ -70,11 +70,11 @@ test('A stalled request times out after 20 seconds without losing the enquiry', 
   await page.route(endpoint, () => {});
   await fillEnquiry(page);
   const started = Date.now();
-  await page.locator('button[type="submit"]').click();
+  await page.locator('#send-enquiry').click();
   await expect(page.locator('#form-status')).toContainText('took too long', { timeout: 25000 });
   expect(Date.now() - started).toBeGreaterThanOrEqual(19500);
   await expect(page.locator('#form-status')).toHaveAttribute('data-state', 'error');
-  await expect(page.locator('button[type="submit"]')).toBeEnabled();
+  await expect(page.locator('#send-enquiry')).toBeEnabled();
   await expect(page.locator('textarea')).toHaveValue('Connect orders & follow-ups?');
 });
 
@@ -86,13 +86,30 @@ test('Whitespace and honeypot entries are rejected without contacting the email 
   });
   await fillEnquiry(page);
   await page.locator('input[name="name"]').fill('   ');
-  await page.locator('button[type="submit"]').click();
+  await page.locator('#send-enquiry').click();
   await expect(page.locator('#form-status')).toContainText('not just spaces');
   await page.locator('input[name="name"]').fill('Client & Co');
   await page.locator('input[name="_honey"]').evaluate(element => { element.value = 'bot'; });
-  await page.locator('button[type="submit"]').click();
+  await page.locator('#send-enquiry').click();
   await expect(page.locator('#form-status')).toContainText('could not validate');
   expect(requests).toBe(0);
+});
+
+test('Blocked AJAX requests offer a native FormSubmit submission with the original enquiry', async ({ page }) => {
+  await page.route(endpoint, route => route.abort('failed'));
+  let enquiry;
+  await page.route('https://formsubmit.co/neha@nehaaisolution.in', async route => {
+    enquiry = new URLSearchParams(route.request().postData());
+    await route.fulfill({ contentType: 'text/html', body: '<p>Complete your security check</p>' });
+  });
+  await fillEnquiry(page);
+  await page.locator('#send-enquiry').click();
+  await expect(page.locator('#form-status')).toHaveAttribute('data-state', 'error');
+  await page.locator('#secure-submit').click();
+  await expect(page.locator('body')).toContainText('Complete your security check');
+  expect(enquiry.get('name')).toBe('Client & Co');
+  expect(enquiry.get('email')).toBe('client@example.com');
+  expect(enquiry.get('message')).toBe('Connect orders & follow-ups?');
 });
 
 test('Without JavaScript the form still posts to FormSubmit rather than an email app', async ({ browser, baseURL }) => {
@@ -105,7 +122,7 @@ test('Without JavaScript the form still posts to FormSubmit rather than an email
       await route.fulfill({ contentType: 'text/html', body: '<p>Enquiry received</p>' });
     });
     await fillEnquiry(page);
-    await page.locator('button[type="submit"]').click();
+    await page.locator('#send-enquiry').click();
     await expect(page.locator('body')).toContainText('Enquiry received');
     expect(enquiry.get('name')).toBe('Client & Co');
     expect(enquiry.get('email')).toBe('client@example.com');

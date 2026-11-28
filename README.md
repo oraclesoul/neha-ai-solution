@@ -26,7 +26,7 @@ Preview at `http://127.0.0.1:4173`. To serve the built site, run `node scripts/s
 - A persistent header animation toggle pauses clouds, train steam and the robot. System reduced-motion preferences disable decorative animations and easing, keeping the contact robot stationary and clickable. Direct scroll-driven train positioning remains active without easing in both modes.
 - Six filterable projects, including Papertrail's browser-local document chat with source passages and optional on-device AI. Web projects open their live sites; Android projects link directly to released APKs, not repository pages.
 - Keyboard-accessible project detail dialogs and mobile navigation.
-- Contact enquiries submit directly to FormSubmit for delivery to `neha@nehaaisolution.in`, without opening an email app. Includes pending/success/error states, duplicate-submit prevention and a 20-second timeout. Failed submissions keep the visitor's details and offer an email draft/copy fallback.
+- Contact enquiries submit directly to FormSubmit for delivery to `neha@nehaaisolution.in`, without opening an email app. Includes pending/success/error states, duplicate-submit prevention and a 20-second timeout. Failed submissions keep the visitor's details and offer a native FormSubmit submission plus email draft/copy alternatives.
 - Responsive desktop and mobile layouts and project link fallback when JavaScript is disabled.
 - Original SVG railway artwork and CSS product illustrations. Every tile, preview, miniature UI and station sign shares its station's color palette. These are illustrative previews, not screenshots of the apps.
 
@@ -44,7 +44,7 @@ The form posts to `https://formsubmit.co/ajax/neha@nehaaisolution.in`. Without J
 
 The recipient must have a working mailbox and click FormSubmit's one-time activation link before enquiries can be delivered. Check the inbox and spam folder after the first submission. DNS MX records alone do not create the mailbox. Changing the recipient requires activation for the new address.
 
-Visitors are informed that their details are processed by FormSubmit, which retains submissions for 30 days. A successful API response means the provider accepted the submission, not that inbox delivery has been independently confirmed. The website does not keep enquiries in browser storage. FormSubmit can reject or rate-limit requests; errors stay visible and provide manual email/copy alternatives.
+Visitors are informed that their details are processed by FormSubmit, which retains submissions for 30 days. A successful API response means the provider accepted the submission, not that inbox delivery has been independently confirmed. The website does not keep enquiries in browser storage. FormSubmit can reject, challenge or rate-limit requests; errors stay visible. The native submission alternative opens the provider's page so visitors can complete security checks, without bypassing its protections. Manual email/copy options also remain available.
 
 Browser tests intercept email requests so tests and CI never send real enquiries. They cover exact submitted fields, both provider success formats, HTTP/network/JSON/activation errors, retries, duplicate submissions, real request timeouts and the no-JavaScript form.
 

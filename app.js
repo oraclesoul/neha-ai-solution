@@ -171,10 +171,11 @@ document.querySelector('#copy-email').addEventListener('click', () => {
 let currentBrief = '';
 const form = document.querySelector('#enquiry-form');
 const formStatus = document.querySelector('#form-status');
-const submitButton = form.querySelector('button[type="submit"]');
+const submitButton = document.querySelector('#send-enquiry');
 const submitLabel = submitButton.innerHTML;
 let sending = false;
 form.addEventListener('submit', async event => {
+  if (event.submitter?.id === 'secure-submit') return;
   event.preventDefault();
   if (sending) return;
   const data = new FormData(form);
@@ -224,7 +225,7 @@ form.addEventListener('submit', async event => {
     console.error('Contact enquiry submission failed:', error);
     formStatus.dataset.state = 'error';
     const reason = error.name === 'TimeoutError' ? 'The email service took too long to respond.' : error.message;
-    formStatus.textContent = `We could not confirm your enquiry submission. ${reason} Your details are still here. Try again later or use the email option below.`;
+    formStatus.textContent = `We could not confirm your enquiry submission. ${reason} Your details are still here. Try again later, submit through FormSubmit below, or use the email option.`;
     document.querySelector('#email-fallback').hidden = false;
   } finally {
     fields.forEach(field => { field.disabled = false; });
