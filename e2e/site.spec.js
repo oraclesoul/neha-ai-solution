@@ -73,7 +73,7 @@ test('Contact robot repeats its full left-right-left patrol within mobile and de
       expect(point.right).toBeLessThanOrEqual(patrol.clientWidth);
       expect(point.bottom).toBeLessThan(844);
     }
-    if (width === 390) await page.screenshot({ path: 'test-results/gold-mobile.png' });
+    if (width === 390) await page.screenshot({ path: 'test-results/sage-mobile.png' });
   }
 });
 
