@@ -19,7 +19,7 @@ Preview at `http://127.0.0.1:4173`. To serve the built site, run `node scripts/s
 
 ## Features
 
-- A deep-violet forest with lavender accents and a full-width sticky navbar.
+- A charcoal forest with cream text, gold accents and a full-width sticky navbar.
 - Compact introductory directory, larger readable type and work-first project rows in a centered responsive layout.
 - A small AI robot patrols left to right and back continuously along the viewport bottom. Clicking or activating it with the keyboard opens the contact section. It pauses on hover/focus so it is easy to click.
 - A persistent header animation toggle pauses ambient fireflies and the robot. System reduced-motion preferences disable animations and easing, keeping the contact robot stationary and clickable.

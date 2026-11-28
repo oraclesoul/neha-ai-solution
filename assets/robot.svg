@@ -1,15 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 80 80">
-  <defs><linearGradient id="shell" x2=".7" y2="1"><stop stop-color="#f0e5ff"/><stop offset="1" stop-color="#b48be8"/></linearGradient></defs>
-  <ellipse cx="40" cy="76" rx="23" ry="3" fill="#cfadff" opacity=".2"/>
-  <path d="M40 12V7" stroke="#cfadff" stroke-width="3" stroke-linecap="round"/><circle cx="40" cy="5" r="4" fill="#f0c4f3"/>
-  <rect x="12" y="25" width="7" height="15" rx="3" fill="#9773c1"/><rect x="61" y="25" width="7" height="15" rx="3" fill="#9773c1"/>
-  <rect x="18" y="13" width="44" height="34" rx="12" fill="url(#shell)" stroke="#e1cbff" stroke-width="1.5"/>
-  <rect x="24" y="21" width="32" height="19" rx="7" fill="#241735"/>
-  <ellipse cx="32" cy="29" rx="3" ry="4" fill="#e4c7ff"/><ellipse cx="48" cy="29" rx="3" ry="4" fill="#e4c7ff"/>
-  <path d="M36 35q4 3 8 0" fill="none" stroke="#e4c7ff" stroke-width="1.5" stroke-linecap="round"/>
-  <rect x="25" y="49" width="30" height="19" rx="7" fill="url(#shell)" stroke="#e1cbff"/>
-  <path d="M22 52q-10 5-6 12M58 52q10 5 6 12" fill="none" stroke="#b48be8" stroke-width="6" stroke-linecap="round"/>
-  <rect x="31" y="53" width="18" height="11" rx="4" fill="#38224f"/>
-  <text x="40" y="61" text-anchor="middle" fill="#ead9ff" font-family="Arial,sans-serif" font-size="8" font-weight="700">AI</text>
-  <path d="M33 69v4h-7M47 69v4h7" fill="none" stroke="#b48be8" stroke-width="5" stroke-linecap="round"/>
+  <defs><linearGradient id="shell" x2=".7" y2="1"><stop stop-color="#f5e9cb"/><stop offset="1" stop-color="#c9a460"/></linearGradient></defs>
+  <ellipse cx="40" cy="76" rx="23" ry="3" fill="#e6c078" opacity=".2"/>
+  <path d="M40 12V7" stroke="#e6c078" stroke-width="3" stroke-linecap="round"/><circle cx="40" cy="5" r="4" fill="#f2d9a7"/>
+  <rect x="12" y="25" width="7" height="15" rx="3" fill="#a98a52"/><rect x="61" y="25" width="7" height="15" rx="3" fill="#a98a52"/>
+  <rect x="18" y="13" width="44" height="34" rx="12" fill="url(#shell)" stroke="#f0d9a5" stroke-width="1.5"/>
+  <rect x="24" y="21" width="32" height="19" rx="7" fill="#292923"/>
+  <ellipse cx="32" cy="29" rx="3" ry="4" fill="#f5ddaa"/><ellipse cx="48" cy="29" rx="3" ry="4" fill="#f5ddaa"/>
+  <path d="M36 35q4 3 8 0" fill="none" stroke="#f5ddaa" stroke-width="1.5" stroke-linecap="round"/>
+  <rect x="25" y="49" width="30" height="19" rx="7" fill="url(#shell)" stroke="#f0d9a5"/>
+  <path d="M22 52q-10 5-6 12M58 52q10 5 6 12" fill="none" stroke="#c9a460" stroke-width="6" stroke-linecap="round"/>
+  <rect x="31" y="53" width="18" height="11" rx="4" fill="#3c3528"/>
+  <text x="40" y="61" text-anchor="middle" fill="#f5e9cb" font-family="Arial,sans-serif" font-size="8" font-weight="700">AI</text>
+  <path d="M33 69v4h-7M47 69v4h7" fill="none" stroke="#c9a460" stroke-width="5" stroke-linecap="round"/>
 </svg>
