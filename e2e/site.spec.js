@@ -123,6 +123,11 @@ test('Train follows actual scrolling through every station and stays on its rail
       }, id);
       await expect(page.locator(`#project-${id}`)).toHaveAttribute('aria-current', 'step');
       await expect(page.locator('#station-status')).toHaveText(`Now arriving: ${await page.locator(`#project-${id} h3`).textContent()}`);
+      await expect.poll(() => page.evaluate(projectId => {
+        const train = document.querySelector('#journey-train').getBoundingClientRect();
+        const station = document.querySelector(`#project-${projectId}`).getBoundingClientRect();
+        return Math.abs(train.top + train.height / 2 - station.top - station.height / 2);
+      }, id), { message: `Train alignment at ${id}, ${width}px` }).toBeLessThan(2);
       const geometry = await page.evaluate(projectId => {
         const train = document.querySelector('#journey-train');
         const trainRect = train.getBoundingClientRect();
