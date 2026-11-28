@@ -37,8 +37,28 @@ Enable **Settings > Pages > Source > GitHub Actions**. GitHub Pages on a private
 
 Only `dist` is published. The contact form has no backend. DM Sans and Manrope load from Google Fonts with local system/Georgia fallbacks if unavailable.
 
+### Custom domain (Hostinger DNS, GitHub Pages hosting)
+
+The GitHub Pages custom domain is `nehaaisolution.in`. Hosting and automatic deployments remain on GitHub Pages; Hostinger manages the domain's DNS.
+
+In Hostinger's domain DNS records, replace the existing root (`@`) A record with these four records and update the existing `www` CNAME:
+
+| Type | Name | Value |
+| --- | --- | --- |
+| A | @ | 185.199.108.153 |
+| A | @ | 185.199.109.153 |
+| A | @ | 185.199.110.153 |
+| A | @ | 185.199.111.153 |
+| CNAME | www | oraclesoul.github.io |
+
+Use the default TTL. Remove conflicting root A/AAAA/ALIAS records, but preserve MX, TXT and email-related records. Do not change nameservers or point `www` to a repository path. GitHub redirects `www` to the root domain when both are configured correctly.
+
+After DNS propagation, check **Settings > Pages** for a successful DNS check and certificate provisioning, then enable **Enforce HTTPS**. DNS propagation and certificate availability can take up to 24 hours. Until DNS is updated, the custom domain will not serve this portfolio, and the original GitHub Pages URL may redirect there.
+
+This site deploys through GitHub Actions: its custom domain is stored in GitHub Pages settings, not in a source `CNAME` file. See [GitHub's custom domain documentation](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site).
+
 ## Updating the portfolio
 
 Edit [projects.js](projects.js) to change names, descriptions and direct live/download URLs. For new projects, add an entry and matching illustration in [app.js](app.js), update filter counts and the no-JavaScript links in [index.html](index.html), and update the five-project test in [tests/site.test.js](tests/site.test.js).
 
-The enquiry email is `neha@nehaaisolution.in`. Configure the mailbox with your email provider; static hosting does not create it. Custom domain DNS can be connected later without changing the design.
+The enquiry email is `neha@nehaaisolution.in`. Configure the mailbox with your email provider; static hosting does not create it. Preserve its DNS records when connecting the custom domain.
