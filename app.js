@@ -85,9 +85,9 @@ let paused = false;
 function updateMotion() {
   document.body.classList.toggle('motion-paused', paused || reducedMotion.matches);
   motionButton.setAttribute('aria-pressed', String(paused));
-  motionButton.setAttribute('aria-label', paused ? 'Resume forest animation' : 'Pause forest animation');
+  motionButton.setAttribute('aria-label', paused ? 'Resume forest and robot animation' : 'Pause forest and robot animation');
   document.querySelector('#motion-label').textContent = paused ? 'Resume animation' : 'Pause animation';
-  motionButton.title = reducedMotion.matches ? 'Reduced motion is on: ambient animation is disabled.' : 'Pause or resume ambient forest animation.';
+  motionButton.title = reducedMotion.matches ? 'Reduced motion is on: the robot stays still and ambient animation is disabled.' : 'Pause or resume ambient forest animation and the contact robot.';
 }
 updateMotion();
 motionButton.addEventListener('click', () => {

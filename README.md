@@ -19,9 +19,10 @@ Preview at `http://127.0.0.1:4173`. To serve the built site, run `node scripts/s
 
 ## Features
 
-- A midnight-teal forest with warm copper accents and a full-width sticky navbar.
+- A deep-violet forest with lavender accents and a full-width sticky navbar.
 - Compact introductory directory, larger readable type and work-first project rows in a centered responsive layout.
-- A persistent header animation toggle pauses ambient fireflies. System reduced-motion preferences disable animations and easing.
+- A small AI robot patrols left to right and back continuously along the viewport bottom. Clicking or activating it with the keyboard opens the contact section. It pauses on hover/focus so it is easy to click.
+- A persistent header animation toggle pauses ambient fireflies and the robot. System reduced-motion preferences disable animations and easing, keeping the contact robot stationary and clickable.
 - Five filterable projects. Web projects open their live sites; Android projects link directly to released APKs, not repository pages.
 - Keyboard-accessible project detail dialogs and mobile navigation.
 - Email enquiry builder and copy-email/brief actions. The form opens a mail draft; it does not send or store enquiries. Visitors need their own email app to send it.
@@ -30,7 +31,7 @@ Preview at `http://127.0.0.1:4173`. To serve the built site, run `node scripts/s
 
 ## Deployment
 
-The [GitHub Actions workflow](.github/workflows/deploy.yml) runs unit tests, builds `dist`, checks the responsive website in Chromium, and deploys GitHub Pages on every push to `main`. Browser tests cover filtering, project dialogs, animation controls, reduced motion, font size thresholds, mobile navigation, contact drafts and centered layouts without overflow at 11 widths from 320px to 1440px.
+The [GitHub Actions workflow](.github/workflows/deploy.yml) runs unit tests, builds `dist`, checks the responsive website in Chromium, and deploys GitHub Pages on every push to `main`. Browser tests cover the robot's automatic movement and repeating patrol, robot contact activation, filtering, project dialogs, animation controls, reduced motion, font size thresholds, mobile navigation, contact drafts and centered layouts without overflow at 11 widths from 320px to 1440px.
 
 Enable **Settings > Pages > Source > GitHub Actions**. GitHub Pages on a private repository requires an eligible paid plan; a public repository works on the free plan. The site uses relative asset links so it works at a repository subpath as well as a custom domain.
 

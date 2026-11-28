@@ -34,11 +34,69 @@ test('Ambient animation controls and reduced motion still work', async ({ page }
   await button.click();
   await expect(button).toHaveAttribute('aria-pressed', 'true');
   expect(await page.locator('.fireflies i').first().evaluate(element => getComputedStyle(element).animationPlayState)).toBe('paused');
+  expect(await page.locator('.robot-contact').evaluate(element => getComputedStyle(element).animationPlayState)).toBe('paused');
   await button.click();
   await expect(button).toHaveAttribute('aria-pressed', 'false');
   expect(await page.locator('.fireflies i').first().evaluate(element => getComputedStyle(element).animationPlayState)).toBe('running');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   expect(await page.locator('.fireflies i').first().evaluate(element => getComputedStyle(element).animationName)).toBe('none');
+  expect(await page.locator('.robot-contact').evaluate(element => getComputedStyle(element).animationName)).toBe('none');
+});
+
+test('Contact robot repeats its full left-right-left patrol within mobile and desktop bounds', async ({ page }) => {
+  await page.goto('/');
+  const robot = page.locator('.robot-contact');
+  await expect(robot).toHaveAttribute('href', '#contact');
+  const initialLeft = await robot.evaluate(element => element.getBoundingClientRect().left);
+  await expect.poll(() => robot.evaluate(element => element.getBoundingClientRect().left)).toBeGreaterThan(initialLeft + 4);
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    const patrol = await robot.evaluate(element => {
+      const animation = element.getAnimations().find(item => item.animationName === 'robot-patrol');
+      const timing = animation.effect.getTiming();
+      animation.pause();
+      const points = [0, .5, 1, 1.5, 2].map(iteration => {
+        animation.currentTime = timing.duration * iteration;
+        const rect = element.getBoundingClientRect();
+        return { left: rect.left, right: rect.right, bottom: rect.bottom };
+      });
+      return { direction: timing.direction, infinite: timing.iterations === Infinity, points, clientWidth: document.documentElement.clientWidth };
+    });
+    expect(patrol.direction).toBe('alternate');
+    expect(patrol.infinite).toBe(true);
+    expect(patrol.points[1].left).toBeGreaterThan(patrol.points[0].left);
+    expect(patrol.points[2].left).toBeGreaterThan(patrol.points[1].left);
+    expect(patrol.points[3].left).toBeLessThan(patrol.points[2].left);
+    expect(patrol.points[4].left).toBeCloseTo(patrol.points[0].left, 1);
+    for (const point of patrol.points) {
+      expect(point.left).toBeGreaterThanOrEqual(0);
+      expect(point.right).toBeLessThanOrEqual(patrol.clientWidth);
+      expect(point.bottom).toBeLessThan(844);
+    }
+    if (width === 390) await page.screenshot({ path: 'test-results/violet-mobile.png' });
+  }
+});
+
+test('Robot pauses for interaction and opens contact by pointer and keyboard', async ({ page }) => {
+  await page.goto('/');
+  const robot = page.locator('.robot-contact');
+  await robot.hover({ force: true });
+  expect(await robot.evaluate(element => getComputedStyle(element).animationPlayState)).toBe('paused');
+  await robot.click();
+  await expect(page).toHaveURL(/#contact$/);
+  await expect(page.locator('#contact')).toBeFocused();
+  await page.goto('/');
+  await robot.focus();
+  expect(await robot.evaluate(element => getComputedStyle(element).animationPlayState)).toBe('paused');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#contact$/);
+  await expect(page.locator('#contact')).toBeFocused();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await expect(robot).toBeVisible();
+  expect(await robot.evaluate(element => getComputedStyle(element).animationName)).toBe('none');
+  await robot.click();
+  await expect(page).toHaveURL(/#contact$/);
 });
 
 test('Project filters, direct links, dialogs, mobile navigation and contact enquiry are preserved', async ({ page }) => {
