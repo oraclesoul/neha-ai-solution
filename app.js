@@ -1,0 +1,159 @@
+import { projects, filterProjects, createEmailDraft } from './projects.js';
+
+const grid = document.querySelector('#project-grid');
+const dialog = document.querySelector('#project-dialog');
+const dialogContent = document.querySelector('#dialog-content');
+
+function browserFrame(content, title) {
+  return `<div class="preview-inner mini-browser"><div class="browser-bar"><i></i><i></i><i></i><span>${title}</span></div>${content}</div>`;
+}
+
+function phoneFrame(content, title, bottom = '') {
+  return `<div class="preview-inner"><div class="phone"><div class="phone-top"><span>9:41</span><span>•••</span></div><div class="phone-heading">${title}</div>${content}<div class="phone-bottom">${bottom}</div></div></div>`;
+}
+
+const previews = {
+  doodle: browserFrame(`<div class="drawing-canvas"><div class="draw-tools">&#8598; &nbsp; &#9633; &nbsp; &#9671; &nbsp; &#9675; &nbsp; &#8594; &nbsp; &#9998; &nbsp; A</div><svg viewBox="0 0 300 140"><g fill="none" stroke="#80976b" stroke-width="2" stroke-linecap="round"><path d="M30 68Q27 44 56 43h34q20 0 19 26t-21 23H52Q30 93 30 68Z"/><path d="M121 67h42m-8-6 8 6-8 6"/><path d="m210 36 43 33-43 33-40-33Z"/><path d="M75 100v19q0 10 22 10h70m-7-6 8 6-8 6"/></g><text x="43" y="71" fill="#657b53" font-size="10" font-family="Georgia" font-style="italic">a little idea</text><text x="189" y="72" fill="#657b53" font-size="10" font-family="Georgia" font-style="italic">what if?</text></svg><span class="draw-label">make room for imagination.</span></div>`, 'DoodleDeck'),
+  formfit: browserFrame(`<div class="formfit-preview"><div class="mini-title">FormFit<small>Your photo. The perfect fit.</small></div><div class="mini-upload">&#8593; &nbsp; Drop your photo here</div><div class="mini-photo-row"><div class="mini-portrait"></div><div class="mini-fields">Make it yours<span>35 &times; 45 mm &nbsp; &#8964;</span><span>JPEG &nbsp; / &nbsp; Under 200 KB</span><b>Download photo &#8595;</b></div></div></div>`, 'FormFit'),
+  simpleview: phoneFrame(`<div class="pdf-sheet"><h4>A simpler way.</h4><i></i><i></i><i></i><i></i><div class="pdf-chart"><span></span><span></span><span></span><span></span></div><i></i><i></i><i></i></div>`, 'simpleView', '1 / 12'),
+  scanly: phoneFrame(`<div class="scan-sheet"><strong>THE LITTLE DETAILS</strong><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="scan-action">Export PDF &#8599;</div>`, 'Scanly', 'Crop &nbsp; &bull; &nbsp; Enhance &nbsp; &bull; &nbsp; Save'),
+  airwise: phoneFrame(`<div class="air-ring">7h 42<small>SLEEP</small></div><div class="air-stats"><span>STEPS<b>8,240</b></span><span>HEART<b>64 bpm</b></span></div><div class="air-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>`, 'Good morning.', 'Airwise / Your daily picture')
+};
+
+function renderProjects(category = 'all') {
+  const selected = filterProjects(category);
+  grid.innerHTML = selected.map(project => `<article class="project-card">
+    <div class="project-preview preview-${project.preview}" aria-hidden="true"><span class="project-category">${project.category === 'web' ? 'WEB APP' : 'ANDROID APP'}</span>${previews[project.preview]}</div>
+    <div class="project-info"><div class="project-title-row"><h3>${project.name}</h3><span class="project-platform">${project.platform}</span></div><p>${project.description}</p>
+    <div class="project-links"><a class="project-open" href="${project.url}" target="_blank" rel="noopener noreferrer" aria-label="${project.action}: ${project.name} (opens in a new tab)">${project.action} <span aria-hidden="true">${project.category === 'web' ? '&#8599;' : '&#8595;'}</span></a><button class="project-details" data-project="${project.id}" aria-label="About ${project.name}">About this project</button></div></div></article>`).join('');
+  document.querySelector('#project-count').textContent = `${selected.length} ${selected.length === 1 ? 'thing' : 'things'} we've brought to life`;
+}
+
+renderProjects();
+
+document.querySelectorAll('.filter').forEach(button => {
+  button.addEventListener('click', () => {
+    document.querySelectorAll('.filter').forEach(filter => {
+      const active = filter === button;
+      filter.classList.toggle('active', active);
+      filter.setAttribute('aria-pressed', String(active));
+    });
+    renderProjects(button.dataset.filter);
+  });
+});
+
+grid.addEventListener('click', event => {
+  const trigger = event.target.closest('[data-project]');
+  if (!trigger) return;
+  const project = projects.find(item => item.id === trigger.dataset.project);
+  dialogContent.innerHTML = `<div class="eyebrow">${project.platform} / SELECTED WORK</div><h2 id="dialog-title">${project.name}</h2><p>${project.detail}</p><ul>${project.features.map(feature => `<li>${feature}</li>`).join('')}</ul>${project.note ? `<p class="download-note">${project.note}</p>` : ''}<a class="button button-dark" href="${project.url}" target="_blank" rel="noopener noreferrer">${project.action} <span aria-hidden="true">&#8599;</span></a><p class="form-note">Card visuals are illustrative previews, not live screenshots.</p>`;
+  dialog.showModal();
+});
+document.querySelector('.dialog-close').addEventListener('click', () => dialog.close());
+dialog.addEventListener('click', event => {
+  if (event.target !== dialog) return;
+  const bounds = dialog.getBoundingClientRect();
+  if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
+});
+
+const menuToggle = document.querySelector('.menu-toggle');
+const mobileNav = document.querySelector('#mobile-nav');
+function closeMenu() {
+  mobileNav.hidden = true;
+  menuToggle.setAttribute('aria-expanded', 'false');
+  menuToggle.setAttribute('aria-label', 'Open navigation');
+}
+menuToggle.addEventListener('click', () => {
+  const open = menuToggle.getAttribute('aria-expanded') !== 'true';
+  mobileNav.hidden = !open;
+  menuToggle.setAttribute('aria-expanded', String(open));
+  menuToggle.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
+});
+mobileNav.querySelectorAll('a').forEach(link => link.addEventListener('click', closeMenu));
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !mobileNav.hidden) {
+    closeMenu();
+    menuToggle.focus();
+  }
+});
+const desktopQuery = matchMedia('(min-width: 541px)');
+desktopQuery.addEventListener('change', event => { if (event.matches) closeMenu(); });
+
+const motionButton = document.querySelector('#motion-toggle');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let paused = reducedMotion.matches;
+function updateMotion() {
+  document.body.classList.toggle('motion-paused', paused);
+  motionButton.setAttribute('aria-pressed', String(paused));
+  motionButton.setAttribute('aria-label', paused ? 'Resume forest animation' : 'Pause forest animation');
+  document.querySelector('#motion-label').textContent = paused ? 'Motion paused' : 'Pause motion';
+}
+updateMotion();
+motionButton.addEventListener('click', () => {
+  if (reducedMotion.matches) {
+    paused = true;
+    updateMotion();
+    document.querySelector('#motion-label').textContent = 'Reduced motion on';
+    return;
+  }
+  paused = !paused;
+  updateMotion();
+});
+reducedMotion.addEventListener('change', event => { paused = event.matches; updateMotion(); });
+const forest = document.querySelector('.forest-stage');
+forest.addEventListener('pointermove', event => {
+  if (paused || reducedMotion.matches || event.pointerType !== 'mouse') return;
+  const bounds = forest.getBoundingClientRect();
+  forest.style.setProperty('--forest-x', `${((event.clientX - bounds.left) / bounds.width - .5) * 8}px`);
+  forest.style.setProperty('--forest-y', `${((event.clientY - bounds.top) / bounds.height - .5) * 6}px`);
+});
+forest.addEventListener('pointerleave', () => {
+  forest.style.setProperty('--forest-x', '0px');
+  forest.style.setProperty('--forest-y', '0px');
+});
+
+document.querySelectorAll('[data-service-link]').forEach(link => link.addEventListener('click', () => {
+  document.querySelector('#service-select').value = link.dataset.serviceLink;
+}));
+
+async function copyText(text, status, successMessage, fallbackMessage) {
+  if (!navigator.clipboard?.writeText) {
+    status.textContent = fallbackMessage;
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    status.textContent = successMessage;
+  } catch (error) {
+    console.error('Clipboard copy failed:', error);
+    status.textContent = fallbackMessage;
+  }
+}
+
+document.querySelector('#copy-email').addEventListener('click', () => {
+  copyText('neha@nehaaisolution.in', document.querySelector('#copy-status'), 'Email address copied.', 'Copy is unavailable. Select the email address above, or tap it to open your email app.');
+});
+
+let currentBrief = '';
+const form = document.querySelector('#enquiry-form');
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  const data = new FormData(form);
+  const name = data.get('name').trim();
+  const message = data.get('message').trim();
+  if (!name || !message) {
+    document.querySelector('#form-status').textContent = 'Please enter your name and a few words about your idea, not just spaces.';
+    form.elements.namedItem(!name ? 'name' : 'message').focus();
+    return;
+  }
+  const draft = createEmailDraft({ name, email: data.get('email'), service: data.get('service'), message });
+  currentBrief = draft.body;
+  document.querySelector('#draft-link').href = draft.url;
+  document.querySelector('#email-fallback').hidden = false;
+  document.querySelector('#form-status').textContent = 'Your email draft is ready. Send it from your email app. If no app opened, copy the brief and email neha@nehaaisolution.in. This website has not sent your message.';
+  location.href = draft.url;
+});
+document.querySelector('#copy-brief').addEventListener('click', () => {
+  copyText(currentBrief, document.querySelector('#form-status'), 'Brief copied. Paste it into an email to neha@nehaaisolution.in.', 'Copy is unavailable. Your original brief is still in the form; select the text and paste it into an email to neha@nehaaisolution.in.');
+});
+document.querySelector('#year').textContent = new Date().getFullYear();
