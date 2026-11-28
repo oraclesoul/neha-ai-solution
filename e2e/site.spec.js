@@ -1,0 +1,74 @@
+import { test, expect } from '@playwright/test';
+
+test('Website remains centered, readable and free of the scroll guide at every screen size', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/');
+  await expect(page.locator('#trail-monkey, .trail-rope, .vine-journey, #journey-progress')).toHaveCount(0);
+  await expect(page.locator('.project-card')).toHaveCount(5);
+  for (const width of [320, 375, 390, 540, 600, 601, 768, 900, 1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const layout = await page.evaluate(() => {
+      const main = document.querySelector('main').getBoundingClientRect();
+      return {
+        client: document.documentElement.clientWidth,
+        scroll: document.documentElement.scrollWidth,
+        left: main.left,
+        right: document.documentElement.clientWidth - main.right,
+        copySizes: [...document.querySelectorAll('.hero-copy>p, .project-info p, .service-card p, .steps p, input, textarea')].map(element => parseFloat(getComputedStyle(element).fontSize))
+      };
+    });
+    expect(layout.scroll, `Overflow at ${width}px`).toBeLessThanOrEqual(layout.client);
+    expect(Math.abs(layout.left - layout.right), `Off-center content at ${width}px`).toBeLessThan(1);
+    expect(Math.min(...layout.copySizes)).toBeGreaterThanOrEqual(16);
+    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+    await expect(page.locator('#contact')).toBeVisible();
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  }
+  expect(errors).toEqual([]);
+});
+
+test('Ambient animation controls and reduced motion still work', async ({ page }) => {
+  await page.goto('/');
+  const button = page.locator('#motion-toggle');
+  await button.click();
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+  expect(await page.locator('.fireflies i').first().evaluate(element => getComputedStyle(element).animationPlayState)).toBe('paused');
+  await button.click();
+  await expect(button).toHaveAttribute('aria-pressed', 'false');
+  expect(await page.locator('.fireflies i').first().evaluate(element => getComputedStyle(element).animationPlayState)).toBe('running');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect(await page.locator('.fireflies i').first().evaluate(element => getComputedStyle(element).animationName)).toBe('none');
+});
+
+test('Project filters, direct links, dialogs, mobile navigation and contact enquiry are preserved', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.locator('.menu-toggle').click();
+  await expect(page.locator('#mobile-nav')).toBeVisible();
+  await page.locator('#mobile-nav a[href="#work"]').click();
+  await expect(page.locator('#mobile-nav')).toBeHidden();
+  await page.locator('[data-filter="android"]').click();
+  await expect(page.locator('.project-card')).toHaveCount(3);
+  for (const href of await page.locator('.project-open').evaluateAll(links => links.map(link => link.href))) {
+    expect(href).toMatch(/\/releases\/download\/.+\.apk$/);
+  }
+  await page.locator('[data-project="scanly"]').click();
+  await expect(page.locator('#project-dialog')).toBeVisible();
+  await expect(page.locator('.download-note')).toContainText('APK');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[data-project="scanly"]')).toBeFocused();
+  await page.locator('[data-filter="web"]').click();
+  await expect(page.locator('.project-card')).toHaveCount(2);
+  expect(await page.locator('.project-open').evaluateAll(links => links.map(link => link.href))).toEqual(['https://doodledeck.pages.dev/', 'https://formfit-photo.pages.dev/']);
+  await page.locator('[data-service-link="AI automation"]').click();
+  await expect(page.locator('#service-select')).toHaveValue('AI automation');
+  await page.locator('input[name="name"]').fill('Client & Co');
+  await page.locator('input[name="email"]').fill('client@example.com');
+  await page.locator('textarea').fill('Connect orders & follow-ups?');
+  await page.locator('button[type="submit"]').click();
+  await expect(page.locator('#form-status')).toContainText('has not sent your message');
+  const draft = await page.locator('#draft-link').getAttribute('href');
+  expect(draft).toMatch(/^mailto:neha@nehaaisolution\.in\?/);
+  expect(decodeURIComponent(draft)).toContain('Connect orders & follow-ups?');
+});

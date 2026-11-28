@@ -1,10 +1,8 @@
 import { projects, filterProjects, createEmailDraft } from './projects.js';
-import { initialiseJourney } from './journey.js';
 
 const grid = document.querySelector('#project-grid');
 const dialog = document.querySelector('#project-dialog');
 const dialogContent = document.querySelector('#dialog-content');
-let refreshJourney = () => {};
 
 function browserFrame(content, title) {
   return `<div class="preview-inner mini-browser"><div class="browser-bar"><i></i><i></i><i></i><span>${title}</span></div>${content}</div>`;
@@ -24,12 +22,11 @@ const previews = {
 
 function renderProjects(category = 'all') {
   const selected = filterProjects(category);
-  grid.innerHTML = selected.map(project => `<article id="project-${project.id}" class="project-card" data-journey-label="${project.name}">
+  grid.innerHTML = selected.map(project => `<article id="project-${project.id}" class="project-card">
     <div class="project-preview preview-${project.preview}" aria-hidden="true"><span class="project-category">${project.category === 'web' ? 'WEB APP' : 'ANDROID APP'}</span>${previews[project.preview]}</div>
     <div class="project-info"><div class="project-title-row"><h3>${project.name}</h3><span class="project-platform">${project.platform}</span></div><p>${project.description}</p>
     <div class="project-links"><a class="project-open" href="${project.url}" target="_blank" rel="noopener noreferrer" aria-label="${project.action}: ${project.name} (opens in a new tab)">${project.action} <span aria-hidden="true">${project.category === 'web' ? '&#8599;' : '&#8595;'}</span></a><button class="project-details" data-project="${project.id}" aria-label="About ${project.name}">About this project</button></div></div></article>`).join('');
   document.querySelector('#project-count').textContent = `${selected.length} ${selected.length === 1 ? 'thing' : 'things'} we've brought to life`;
-  refreshJourney();
 }
 
 renderProjects();
@@ -88,10 +85,9 @@ let paused = false;
 function updateMotion() {
   document.body.classList.toggle('motion-paused', paused || reducedMotion.matches);
   motionButton.setAttribute('aria-pressed', String(paused));
-  motionButton.setAttribute('aria-label', paused ? 'Resume scroll guide and forest animation' : 'Pause scroll guide and forest animation');
-  document.querySelector('#motion-label').textContent = paused ? 'Resume guide' : 'Pause guide';
-  motionButton.title = reducedMotion.matches ? 'Reduced motion is on: ambient effects are disabled. The guide tracks scrolling directly. You can pause it here.' : 'Pause or resume the scrolling guide and ambient forest effects.';
-  refreshJourney();
+  motionButton.setAttribute('aria-label', paused ? 'Resume forest animation' : 'Pause forest animation');
+  document.querySelector('#motion-label').textContent = paused ? 'Resume animation' : 'Pause animation';
+  motionButton.title = reducedMotion.matches ? 'Reduced motion is on: ambient animation is disabled.' : 'Pause or resume ambient forest animation.';
 }
 updateMotion();
 motionButton.addEventListener('click', () => {
@@ -99,7 +95,12 @@ motionButton.addEventListener('click', () => {
   updateMotion();
 });
 reducedMotion.addEventListener('change', updateMotion);
-refreshJourney = initialiseJourney(() => paused, () => reducedMotion.matches);
+const header = document.querySelector('.header');
+function updateHeaderHeight() {
+  document.documentElement.style.setProperty('--header-height', `${header.getBoundingClientRect().height}px`);
+}
+new ResizeObserver(updateHeaderHeight).observe(header);
+updateHeaderHeight();
 
 document.querySelectorAll('[data-service-link]').forEach(link => link.addEventListener('click', () => {
   document.querySelector('#service-select').value = link.dataset.serviceLink;

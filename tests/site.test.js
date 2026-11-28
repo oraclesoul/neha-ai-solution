@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, access } from 'node:fs/promises';
 import { projects, filterProjects, createEmailDraft } from '../projects.js';
-import { getScrollProgress, getCurrentStop } from '../journey.js';
 
 test('Five real projects with live website or direct APK links, never repository destinations', () => {
   assert.equal(projects.length, 5);
@@ -52,23 +51,9 @@ test('Section navigation and local assets resolve; no JavaScript still exposes a
   assert.ok(html.includes('type="email"'));
 });
 
-test('Vine progress follows actual document scrolling in both directions and stays in bounds', () => {
-  assert.equal(getScrollProgress(0, 4000), 0);
-  assert.equal(getScrollProgress(1000, 4000), .25);
-  assert.equal(getScrollProgress(3000, 4000), .75);
-  assert.equal(getScrollProgress(1000, 4000), .25);
-  assert.equal(getScrollProgress(4000, 4000), 1);
-  assert.equal(getScrollProgress(-50, 4000), 0);
-  assert.equal(getScrollProgress(4500, 4000), 1);
-  assert.equal(getScrollProgress(0, 0), 0);
-});
-
-test('Journey selects exact section/project stops and handles filtered or resized layouts', () => {
-  const stops = [{ id: 'home', top: 0 }, { id: 'work', top: 600 }, { id: 'doodledeck', top: 900 }, { id: 'formfit', top: 1300 }];
-  assert.equal(getCurrentStop(stops, 200).id, 'home');
-  assert.equal(getCurrentStop(stops, 899).id, 'work');
-  assert.equal(getCurrentStop(stops, 900).id, 'doodledeck');
-  assert.equal(getCurrentStop(stops, 1400).id, 'formfit');
-  assert.equal(getCurrentStop(stops.filter(stop => stop.id !== 'doodledeck'), 1100).id, 'work');
-  assert.equal(getCurrentStop([{ id: 'home', top: 0 }, { id: 'work', top: 1800 }], 1000).id, 'home');
+test('Removed scroll guide has no markup or runtime dependency', async () => {
+  const html = await readFile('index.html', 'utf8');
+  const app = await readFile('app.js', 'utf8');
+  assert.doesNotMatch(html, /\bmonkey\b|\brope\b|vine-journey|data-journey-label|little guide/);
+  assert.doesNotMatch(app, /journey\.js|refreshJourney|initialiseJourney/);
 });

@@ -28,9 +28,9 @@ jobs:
         run: npm test
       - name: Build static site
         run: npm run build
-      - name: Install browser for journey checks
+      - name: Install browser for website checks
         run: npx playwright install --with-deps chromium
-      - name: Test scroll journey and responsive layouts
+      - name: Test website interactions and responsive layouts
         run: npm run test:browser
       - name: Configure Pages
         uses: actions/configure-pages@v5
