@@ -3,6 +3,45 @@ import { projects, filterProjects, createEmailDraft } from './projects.js';
 const grid = document.querySelector('#project-grid');
 const dialog = document.querySelector('#project-dialog');
 const dialogContent = document.querySelector('#dialog-content');
+const header = document.querySelector('.header');
+const railway = document.querySelector('#railway-route');
+const train = document.querySelector('#journey-train');
+const stationStatus = document.querySelector('#station-status');
+const stationColors = ['#ef6a4b', '#e85293', '#2b8cbe', '#7d67c9', '#c78017', '#299d85'];
+let stationStops = [];
+let currentStation = null;
+
+function updateTrainPosition() {
+  const first = stationStops[0];
+  const last = stationStops[stationStops.length - 1];
+  const headerHeight = header.getBoundingClientRect().height;
+  const focusLine = headerHeight + (innerHeight - headerHeight) * .45;
+  const position = Math.max(first.center, Math.min(last.center, focusLine - railway.getBoundingClientRect().top));
+  train.style.top = `${position}px`;
+  const nearest = stationStops.reduce((closest, stop) => Math.abs(stop.center - position) < Math.abs(closest.center - position) ? stop : closest);
+  if (nearest.element !== currentStation) {
+    currentStation?.classList.remove('station-current');
+    currentStation?.removeAttribute('aria-current');
+    currentStation = nearest.element;
+    currentStation.classList.add('station-current');
+    currentStation.setAttribute('aria-current', 'step');
+    stationStatus.textContent = `Now arriving: ${currentStation.querySelector('h3').textContent}`;
+  }
+}
+
+function refreshRailway() {
+  const routeTop = railway.getBoundingClientRect().top;
+  stationStops = [...grid.querySelectorAll('.project-card')].map(element => {
+    const bounds = element.getBoundingClientRect();
+    return { element, center: bounds.top - routeTop + bounds.height / 2 };
+  });
+  const start = stationStops[0].center;
+  const end = stationStops[stationStops.length - 1].center;
+  railway.style.setProperty('--route-start', `${start}px`);
+  railway.style.setProperty('--route-length', `${end - start}px`);
+  train.hidden = false;
+  updateTrainPosition();
+}
 
 function browserFrame(content, title) {
   return `<div class="preview-inner mini-browser"><div class="browser-bar"><i></i><i></i><i></i><span>${title}</span></div>${content}</div>`;
@@ -23,14 +62,18 @@ const previews = {
 
 function renderProjects(category = 'all') {
   const selected = filterProjects(category);
-  grid.innerHTML = selected.map(project => `<article id="project-${project.id}" class="project-card">
+  grid.innerHTML = selected.map(project => `<article id="project-${project.id}" class="project-card" style="--station-color:${stationColors[projects.indexOf(project) % stationColors.length]}">
     <div class="project-preview preview-${project.preview}" aria-hidden="true"><span class="project-category">${project.category === 'web' ? 'WEB APP' : 'ANDROID APP'}</span>${previews[project.preview]}</div>
-    <div class="project-info"><div class="project-title-row"><h3>${project.name}</h3><span class="project-platform">${project.platform}</span></div><p>${project.description}</p>
+    <div class="project-info"><div class="station-sign"><span>${String(projects.indexOf(project) + 1).padStart(2, '0')}</span> PROJECT STATION</div><div class="project-title-row"><h3>${project.name}</h3><span class="project-platform">${project.platform}</span></div><p>${project.description}</p>
     <div class="project-links"><a class="project-open" href="${project.url}" target="_blank" rel="noopener noreferrer" aria-label="${project.action}: ${project.name} (opens in a new tab)">${project.action} <span aria-hidden="true">${project.category === 'web' ? '&#8599;' : '&#8595;'}</span></a><button class="project-details" data-project="${project.id}" aria-label="About ${project.name}">About this project</button></div></div></article>`).join('');
   document.querySelector('#project-count').textContent = `${selected.length} ${selected.length === 1 ? 'thing' : 'things'} we've brought to life`;
+  refreshRailway();
 }
 
 renderProjects();
+window.addEventListener('scroll', updateTrainPosition, { passive: true });
+window.addEventListener('resize', refreshRailway, { passive: true });
+new ResizeObserver(refreshRailway).observe(grid);
 
 document.querySelectorAll('.filter').forEach(button => {
   button.addEventListener('click', () => {
@@ -86,9 +129,9 @@ let paused = false;
 function updateMotion() {
   document.body.classList.toggle('motion-paused', paused || reducedMotion.matches);
   motionButton.setAttribute('aria-pressed', String(paused));
-  motionButton.setAttribute('aria-label', paused ? 'Resume forest and robot animation' : 'Pause forest and robot animation');
+  motionButton.setAttribute('aria-label', paused ? 'Resume decorative and robot animation' : 'Pause decorative and robot animation');
   document.querySelector('#motion-label').textContent = paused ? 'Resume animation' : 'Pause animation';
-  motionButton.title = reducedMotion.matches ? 'Reduced motion is on: the robot stays still and ambient animation is disabled.' : 'Pause or resume ambient forest animation and the contact robot.';
+  motionButton.title = reducedMotion.matches ? 'Reduced motion is on: decorations and the robot stay still. The train follows your scrolling without easing.' : 'Pause or resume clouds, train steam and the contact robot. The train always follows your scrolling.';
 }
 updateMotion();
 motionButton.addEventListener('click', () => {
@@ -96,9 +139,9 @@ motionButton.addEventListener('click', () => {
   updateMotion();
 });
 reducedMotion.addEventListener('change', updateMotion);
-const header = document.querySelector('.header');
 function updateHeaderHeight() {
   document.documentElement.style.setProperty('--header-height', `${header.getBoundingClientRect().height}px`);
+  refreshRailway();
 }
 new ResizeObserver(updateHeaderHeight).observe(header);
 updateHeaderHeight();

@@ -57,3 +57,15 @@ test('Removed scroll guide has no markup or runtime dependency', async () => {
   assert.doesNotMatch(html, /\bmonkey\b|\brope\b|vine-journey|data-journey-label|little guide/);
   assert.doesNotMatch(app, /journey\.js|refreshJourney|initialiseJourney/);
 });
+
+test('Railway replaces the forest and supplies a scroll-driven train route', async () => {
+  const html = await readFile('index.html', 'utf8');
+  const css = await readFile('styles.css', 'utf8');
+  assert.doesNotMatch(html, /forest|canopy|grove|fireflies/i);
+  assert.doesNotMatch(css, /forest|canopy|fireflies/i);
+  assert.ok(html.includes('id="railway-route"'));
+  assert.ok(html.includes('id="journey-train"'));
+  assert.ok(html.includes('id="station-status"'));
+  await access('assets/train.svg');
+  await access('assets/railway-world.svg');
+});

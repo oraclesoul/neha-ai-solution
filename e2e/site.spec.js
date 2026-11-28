@@ -31,18 +31,20 @@ test('Website remains centered, readable and free of the scroll guide at every s
   expect(errors).toEqual([]);
 });
 
-test('Ambient animation controls and reduced motion still work', async ({ page }) => {
+test('Railway decoration controls and reduced motion still work', async ({ page }) => {
   await page.goto('/');
   const button = page.locator('#motion-toggle');
   await button.click();
   await expect(button).toHaveAttribute('aria-pressed', 'true');
-  expect(await page.locator('.fireflies i').first().evaluate(element => getComputedStyle(element).animationPlayState)).toBe('paused');
+  expect(await page.locator('.sky-clouds i').first().evaluate(element => getComputedStyle(element).animationPlayState)).toBe('paused');
+  expect(await page.locator('.train-steam i').first().evaluate(element => getComputedStyle(element).animationPlayState)).toBe('paused');
   expect(await page.locator('.robot-contact').evaluate(element => getComputedStyle(element).animationPlayState)).toBe('paused');
   await button.click();
   await expect(button).toHaveAttribute('aria-pressed', 'false');
-  expect(await page.locator('.fireflies i').first().evaluate(element => getComputedStyle(element).animationPlayState)).toBe('running');
+  expect(await page.locator('.sky-clouds i').first().evaluate(element => getComputedStyle(element).animationPlayState)).toBe('running');
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  expect(await page.locator('.fireflies i').first().evaluate(element => getComputedStyle(element).animationName)).toBe('none');
+  expect(await page.locator('.sky-clouds i').first().evaluate(element => getComputedStyle(element).animationName)).toBe('none');
+  expect(await page.locator('.train-steam i').first().evaluate(element => getComputedStyle(element).animationName)).toBe('none');
   expect(await page.locator('.robot-contact').evaluate(element => getComputedStyle(element).animationName)).toBe('none');
 });
 
@@ -76,8 +78,76 @@ test('Contact robot repeats its full left-right-left patrol within mobile and de
       expect(point.right).toBeLessThanOrEqual(patrol.clientWidth);
       expect(point.bottom).toBeLessThan(844);
     }
-    if (width === 390) await page.screenshot({ path: 'test-results/sage-mobile.png' });
   }
+});
+
+test('Train follows actual scrolling through every station and stays on its rails at mobile and desktop sizes', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.forest-world, .fireflies')).toHaveCount(0);
+  await expect(page.locator('#journey-train')).toBeVisible();
+  await expect(page.locator('.station-sign span')).toHaveText(['01', '02', '03', '04', '05', '06']);
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    let previousPosition = -1;
+    for (const id of ['papertrail', 'doodledeck', 'formfit', 'simpleview', 'scanly', 'airwise']) {
+      await page.evaluate(projectId => {
+        const card = document.querySelector(`#project-${projectId}`).getBoundingClientRect();
+        const headerHeight = document.querySelector('.header').getBoundingClientRect().height;
+        const focusLine = headerHeight + (innerHeight - headerHeight) * .45;
+        window.scrollTo({ top: scrollY + card.top + card.height / 2 - focusLine, behavior: 'instant' });
+      }, id);
+      await expect(page.locator(`#project-${id}`)).toHaveAttribute('aria-current', 'step');
+      await expect(page.locator('#station-status')).toHaveText(`Now arriving: ${await page.locator(`#project-${id} h3`).textContent()}`);
+      const geometry = await page.evaluate(projectId => {
+        const train = document.querySelector('#journey-train');
+        const trainRect = train.getBoundingClientRect();
+        const track = document.querySelector('.rail-track').getBoundingClientRect();
+        const card = document.querySelector(`#project-${projectId}`).getBoundingClientRect();
+        return {
+          position: parseFloat(train.style.top),
+          trainX: trainRect.left + trainRect.width / 2,
+          trackX: track.left + track.width / 2,
+          trainY: trainRect.top + trainRect.height / 2,
+          stationY: card.top + card.height / 2,
+          left: trainRect.left, right: trainRect.right,
+          screen: document.documentElement.clientWidth
+        };
+      }, id);
+      expect(geometry.position).toBeGreaterThan(previousPosition);
+      expect(Math.abs(geometry.trainX - geometry.trackX)).toBeLessThan(1);
+      expect(Math.abs(geometry.trainY - geometry.stationY)).toBeLessThan(2);
+      expect(geometry.left).toBeGreaterThanOrEqual(0);
+      expect(geometry.right).toBeLessThanOrEqual(geometry.screen);
+      previousPosition = geometry.position;
+      if (id === 'doodledeck' && [390, 1440].includes(width)) {
+        await page.screenshot({ path: `test-results/railway-${width}.png` });
+      }
+    }
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await expect(page.locator('#project-papertrail')).toHaveAttribute('aria-current', 'step');
+    expect(await page.locator('#journey-train').evaluate(element => parseFloat(element.style.top))).toBeLessThan(previousPosition);
+  }
+});
+
+test('Train route recalculates after filtering and tracks scrolling with paused or reduced decorations', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('[data-filter="android"]').click();
+  await expect(page.locator('.station-sign span')).toHaveText(['04', '05', '06']);
+  await expect(page.locator('#project-simpleview')).toHaveAttribute('aria-current', 'step');
+  await page.locator('#motion-toggle').click();
+  for (const reduced of [false, true]) {
+    if (reduced) await page.emulateMedia({ reducedMotion: 'reduce' });
+    const before = await page.locator('#journey-train').evaluate(element => parseFloat(element.style.top));
+    await page.locator('#project-airwise').scrollIntoViewIfNeeded();
+    await expect(page.locator('#project-airwise')).toHaveAttribute('aria-current', 'step');
+    expect(await page.locator('#journey-train').evaluate(element => parseFloat(element.style.top))).toBeGreaterThan(before);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await expect(page.locator('#project-simpleview')).toHaveAttribute('aria-current', 'step');
+  }
+  await page.locator('[data-filter="web"]').click();
+  await expect(page.locator('.station-sign span')).toHaveText(['01', '02', '03']);
+  await page.locator('[data-filter="all"]').click();
+  await expect(page.locator('.station-sign')).toHaveCount(6);
 });
 
 test('Robot pauses for interaction and opens contact by pointer and keyboard', async ({ page }) => {
