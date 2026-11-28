@@ -22,10 +22,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Install test dependencies
+        run: npm ci
       - name: Test site
         run: npm test
       - name: Build static site
         run: npm run build
+      - name: Install browser for journey checks
+        run: npx playwright install --with-deps chromium
+      - name: Test scroll journey and responsive layouts
+        run: npm run test:browser
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload site

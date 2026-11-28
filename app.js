@@ -1,8 +1,10 @@
 import { projects, filterProjects, createEmailDraft } from './projects.js';
+import { initialiseJourney } from './journey.js';
 
 const grid = document.querySelector('#project-grid');
 const dialog = document.querySelector('#project-dialog');
 const dialogContent = document.querySelector('#dialog-content');
+let refreshJourney = () => {};
 
 function browserFrame(content, title) {
   return `<div class="preview-inner mini-browser"><div class="browser-bar"><i></i><i></i><i></i><span>${title}</span></div>${content}</div>`;
@@ -22,11 +24,12 @@ const previews = {
 
 function renderProjects(category = 'all') {
   const selected = filterProjects(category);
-  grid.innerHTML = selected.map(project => `<article class="project-card">
+  grid.innerHTML = selected.map(project => `<article id="project-${project.id}" class="project-card" data-journey-label="${project.name}">
     <div class="project-preview preview-${project.preview}" aria-hidden="true"><span class="project-category">${project.category === 'web' ? 'WEB APP' : 'ANDROID APP'}</span>${previews[project.preview]}</div>
     <div class="project-info"><div class="project-title-row"><h3>${project.name}</h3><span class="project-platform">${project.platform}</span></div><p>${project.description}</p>
     <div class="project-links"><a class="project-open" href="${project.url}" target="_blank" rel="noopener noreferrer" aria-label="${project.action}: ${project.name} (opens in a new tab)">${project.action} <span aria-hidden="true">${project.category === 'web' ? '&#8599;' : '&#8595;'}</span></a><button class="project-details" data-project="${project.id}" aria-label="About ${project.name}">About this project</button></div></div></article>`).join('');
   document.querySelector('#project-count').textContent = `${selected.length} ${selected.length === 1 ? 'thing' : 'things'} we've brought to life`;
+  refreshJourney();
 }
 
 renderProjects();
@@ -76,7 +79,7 @@ document.addEventListener('keydown', event => {
     menuToggle.focus();
   }
 });
-const desktopQuery = matchMedia('(min-width: 541px)');
+const desktopQuery = matchMedia('(min-width: 601px)');
 desktopQuery.addEventListener('change', event => { if (event.matches) closeMenu(); });
 
 const motionButton = document.querySelector('#motion-toggle');
@@ -85,32 +88,18 @@ let paused = reducedMotion.matches;
 function updateMotion() {
   document.body.classList.toggle('motion-paused', paused);
   motionButton.setAttribute('aria-pressed', String(paused));
-  motionButton.setAttribute('aria-label', paused ? 'Resume forest animation' : 'Pause forest animation');
-  document.querySelector('#motion-label').textContent = paused ? 'Motion paused' : 'Pause motion';
+  motionButton.setAttribute('aria-label', reducedMotion.matches ? 'Forest animation disabled by reduced motion preference' : paused ? 'Resume forest animation' : 'Pause forest animation');
+  document.querySelector('#motion-label').textContent = reducedMotion.matches ? 'Reduced motion' : paused ? 'Resume motion' : 'Pause motion';
+  motionButton.disabled = reducedMotion.matches;
+  refreshJourney();
 }
 updateMotion();
 motionButton.addEventListener('click', () => {
-  if (reducedMotion.matches) {
-    paused = true;
-    updateMotion();
-    document.querySelector('#motion-label').textContent = 'Reduced motion on';
-    return;
-  }
   paused = !paused;
   updateMotion();
 });
 reducedMotion.addEventListener('change', event => { paused = event.matches; updateMotion(); });
-const forest = document.querySelector('.forest-stage');
-forest.addEventListener('pointermove', event => {
-  if (paused || reducedMotion.matches || event.pointerType !== 'mouse') return;
-  const bounds = forest.getBoundingClientRect();
-  forest.style.setProperty('--forest-x', `${((event.clientX - bounds.left) / bounds.width - .5) * 8}px`);
-  forest.style.setProperty('--forest-y', `${((event.clientY - bounds.top) / bounds.height - .5) * 6}px`);
-});
-forest.addEventListener('pointerleave', () => {
-  forest.style.setProperty('--forest-x', '0px');
-  forest.style.setProperty('--forest-y', '0px');
-});
+refreshJourney = initialiseJourney(() => paused || reducedMotion.matches);
 
 document.querySelectorAll('[data-service-link]').forEach(link => link.addEventListener('click', () => {
   document.querySelector('#service-select').value = link.dataset.serviceLink;
