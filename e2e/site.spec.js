@@ -9,6 +9,31 @@ test('Website remains centered, readable and free of the scroll guide at every s
   await expect(page.locator('[data-filter="all"] span')).toHaveText('6');
   await expect(page.locator('[data-filter="web"] span')).toHaveText('3');
   await expect(page.locator('#project-count')).toHaveText("6 things we've brought to life");
+  const palettes = await page.locator('.project-card').evaluateAll(cards => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const context = canvas.getContext('2d');
+    function rgb(color) {
+      context.fillStyle = color;
+      context.fillRect(0, 0, 1, 1);
+      return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3);
+    }
+    return cards.map(card => {
+      const style = getComputedStyle(card);
+      return {
+        station: rgb(style.getPropertyValue('--station-color')),
+        tile: rgb(style.backgroundColor),
+        preview: rgb(getComputedStyle(card.querySelector('.project-preview')).backgroundColor)
+      };
+    });
+  });
+  expect(new Set(palettes.map(palette => palette.preview.join(','))).size).toBe(6);
+  for (const palette of palettes) {
+    for (let channel = 0; channel < 3; channel++) {
+      expect(Math.abs(palette.preview[channel] - (palette.station[channel] * .18 + 255 * .82))).toBeLessThan(2);
+      expect(Math.abs(palette.tile[channel] - (palette.station[channel] * .08 + 255 * .92))).toBeLessThan(2);
+    }
+  }
   for (const width of [320, 375, 390, 540, 600, 601, 768, 900, 1024, 1280, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     const layout = await page.evaluate(() => {
@@ -206,12 +231,18 @@ test('Project filters, direct links, dialogs, mobile navigation and contact enqu
   await expect(page.locator('.project-card')).toHaveCount(6);
   await page.locator('[data-service-link="AI automation"]').click();
   await expect(page.locator('#service-select')).toHaveValue('AI automation');
+  let enquiry;
+  await page.route('https://formsubmit.co/ajax/neha@nehaaisolution.in', async route => {
+    enquiry = route.request().postDataJSON();
+    await route.fulfill({ json: { success: 'true', message: 'Form submitted successfully.' } });
+  });
   await page.locator('input[name="name"]').fill('Client & Co');
   await page.locator('input[name="email"]').fill('client@example.com');
   await page.locator('textarea').fill('Connect orders & follow-ups?');
   await page.locator('button[type="submit"]').click();
-  await expect(page.locator('#form-status')).toContainText('has not sent your message');
-  const draft = await page.locator('#draft-link').getAttribute('href');
-  expect(draft).toMatch(/^mailto:neha@nehaaisolution\.in\?/);
-  expect(decodeURIComponent(draft)).toContain('Connect orders & follow-ups?');
+  await expect(page.locator('#form-status')).toHaveAttribute('data-state', 'success');
+  await expect(page.locator('#form-status')).toContainText('submitted to our email service');
+  expect(enquiry).toMatchObject({ name: 'Client & Co', email: 'client@example.com', service: 'AI automation', message: 'Connect orders & follow-ups?', _subject: 'Project enquiry: AI automation' });
+  await expect(page.locator('#email-fallback')).toBeHidden();
+  await expect(page.locator('input[name="name"]')).toHaveValue('');
 });

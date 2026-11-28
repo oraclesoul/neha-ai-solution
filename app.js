@@ -53,7 +53,7 @@ function phoneFrame(content, title, bottom = '') {
 
 const previews = {
   papertrail: browserFrame(`<div class="papertrail-preview"><div class="papertrail-docs"><strong>Documents</strong><span>Project brief.pdf</span><span>Meeting notes.md</span><small>Stored locally</small></div><div class="papertrail-chat"><strong>Your documents,<br>in conversation.</strong><div class="papertrail-question">What are our next steps?</div><div class="papertrail-evidence"><b>Sources</b><span>Project brief &middot; page 2</span><i></i><i></i><i></i></div><div class="papertrail-input">Ask your documents &nbsp; &#8593;</div></div></div>`, 'Papertrail'),
-  doodle: browserFrame(`<div class="drawing-canvas"><div class="draw-tools">&#8598; &nbsp; &#9633; &nbsp; &#9671; &nbsp; &#9675; &nbsp; &#8594; &nbsp; &#9998; &nbsp; A</div><svg viewBox="0 0 300 140"><g fill="none" stroke="#80976b" stroke-width="2" stroke-linecap="round"><path d="M30 68Q27 44 56 43h34q20 0 19 26t-21 23H52Q30 93 30 68Z"/><path d="M121 67h42m-8-6 8 6-8 6"/><path d="m210 36 43 33-43 33-40-33Z"/><path d="M75 100v19q0 10 22 10h70m-7-6 8 6-8 6"/></g><text x="43" y="71" fill="#657b53" font-size="10" font-family="Georgia" font-style="italic">a little idea</text><text x="189" y="72" fill="#657b53" font-size="10" font-family="Georgia" font-style="italic">what if?</text></svg><span class="draw-label">make room for imagination.</span></div>`, 'DoodleDeck'),
+  doodle: browserFrame(`<div class="drawing-canvas"><div class="draw-tools">&#8598; &nbsp; &#9633; &nbsp; &#9671; &nbsp; &#9675; &nbsp; &#8594; &nbsp; &#9998; &nbsp; A</div><svg viewBox="0 0 300 140"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M30 68Q27 44 56 43h34q20 0 19 26t-21 23H52Q30 93 30 68Z"/><path d="M121 67h42m-8-6 8 6-8 6"/><path d="m210 36 43 33-43 33-40-33Z"/><path d="M75 100v19q0 10 22 10h70m-7-6 8 6-8 6"/></g><text x="43" y="71" font-size="10" font-family="Georgia" font-style="italic">a little idea</text><text x="189" y="72" font-size="10" font-family="Georgia" font-style="italic">what if?</text></svg><span class="draw-label">make room for imagination.</span></div>`, 'DoodleDeck'),
   formfit: browserFrame(`<div class="formfit-preview"><div class="mini-title">FormFit<small>Your photo. The perfect fit.</small></div><div class="mini-upload">&#8593; &nbsp; Drop your photo here</div><div class="mini-photo-row"><div class="mini-portrait"></div><div class="mini-fields">Make it yours<span>35 &times; 45 mm &nbsp; &#8964;</span><span>JPEG &nbsp; / &nbsp; Under 200 KB</span><b>Download photo &#8595;</b></div></div></div>`, 'FormFit'),
   simpleview: phoneFrame(`<div class="pdf-sheet"><h4>A simpler way.</h4><i></i><i></i><i></i><i></i><div class="pdf-chart"><span></span><span></span><span></span><span></span></div><i></i><i></i><i></i></div>`, 'simpleView', '1 / 12'),
   scanly: phoneFrame(`<div class="scan-sheet"><strong>THE LITTLE DETAILS</strong><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="scan-action">Export PDF &#8599;</div>`, 'Scanly', 'Crop &nbsp; &bull; &nbsp; Enhance &nbsp; &bull; &nbsp; Save'),
@@ -170,22 +170,69 @@ document.querySelector('#copy-email').addEventListener('click', () => {
 
 let currentBrief = '';
 const form = document.querySelector('#enquiry-form');
-form.addEventListener('submit', event => {
+const formStatus = document.querySelector('#form-status');
+const submitButton = form.querySelector('button[type="submit"]');
+const submitLabel = submitButton.innerHTML;
+let sending = false;
+form.addEventListener('submit', async event => {
   event.preventDefault();
+  if (sending) return;
   const data = new FormData(form);
   const name = data.get('name').trim();
   const message = data.get('message').trim();
+  formStatus.dataset.state = 'error';
+  if (data.get('_honey')) {
+    console.warn('Enquiry blocked by spam check.');
+    formStatus.textContent = 'We could not validate this enquiry. Please refresh the page and try again.';
+    return;
+  }
   if (!name || !message) {
-    document.querySelector('#form-status').textContent = 'Please enter your name and a few words about your idea, not just spaces.';
+    formStatus.textContent = 'Please enter your name and a few words about your idea, not just spaces.';
     form.elements.namedItem(!name ? 'name' : 'message').focus();
     return;
   }
-  const draft = createEmailDraft({ name, email: data.get('email'), service: data.get('service'), message });
+  const email = data.get('email').trim();
+  const service = data.get('service');
+  const draft = createEmailDraft({ name, email, service, message });
   currentBrief = draft.body;
   document.querySelector('#draft-link').href = draft.url;
-  document.querySelector('#email-fallback').hidden = false;
-  document.querySelector('#form-status').textContent = 'Your email draft is ready. Send it from your email app. If no app opened, copy the brief and email neha@nehaaisolution.in. This website has not sent your message.';
-  location.href = draft.url;
+  document.querySelector('#email-fallback').hidden = true;
+  sending = true;
+  submitButton.disabled = true;
+  submitButton.textContent = 'Sending enquiry...';
+  form.setAttribute('aria-busy', 'true');
+  formStatus.dataset.state = 'pending';
+  formStatus.textContent = 'Submitting your enquiry. Please wait...';
+  const fields = [...form.querySelectorAll('input, select, textarea')];
+  fields.forEach(field => { field.disabled = true; });
+  try {
+    const response = await fetch('https://formsubmit.co/ajax/neha@nehaaisolution.in', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ ...Object.fromEntries(data), name, email, message, _subject: `Project enquiry: ${service}` }),
+      signal: AbortSignal.timeout(20000)
+    });
+    if (!response.ok) throw new Error(`The email service returned HTTP ${response.status}. Please try again later.`);
+    const result = await response.json();
+    if (result?.success !== true && result?.success !== 'true') {
+      throw new Error(typeof result?.message === 'string' ? result.message : 'The email service did not confirm submission.');
+    }
+    form.reset();
+    formStatus.dataset.state = 'success';
+    formStatus.textContent = 'Your enquiry has been submitted to our email service. Thank you! We will reply to the email address you provided.';
+  } catch (error) {
+    console.error('Contact enquiry submission failed:', error);
+    formStatus.dataset.state = 'error';
+    const reason = error.name === 'TimeoutError' ? 'The email service took too long to respond.' : error.message;
+    formStatus.textContent = `We could not confirm your enquiry submission. ${reason} Your details are still here. Try again later or use the email option below.`;
+    document.querySelector('#email-fallback').hidden = false;
+  } finally {
+    fields.forEach(field => { field.disabled = false; });
+    submitButton.disabled = false;
+    submitButton.innerHTML = submitLabel;
+    form.setAttribute('aria-busy', 'false');
+    sending = false;
+  }
 });
 document.querySelector('#copy-brief').addEventListener('click', () => {
   copyText(currentBrief, document.querySelector('#form-status'), 'Brief copied. Paste it into an email to neha@nehaaisolution.in.', 'Copy is unavailable. Your original brief is still in the form; select the text and paste it into an email to neha@nehaaisolution.in.');

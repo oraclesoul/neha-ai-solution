@@ -26,9 +26,9 @@ Preview at `http://127.0.0.1:4173`. To serve the built site, run `node scripts/s
 - A persistent header animation toggle pauses clouds, train steam and the robot. System reduced-motion preferences disable decorative animations and easing, keeping the contact robot stationary and clickable. Direct scroll-driven train positioning remains active without easing in both modes.
 - Six filterable projects, including Papertrail's browser-local document chat with source passages and optional on-device AI. Web projects open their live sites; Android projects link directly to released APKs, not repository pages.
 - Keyboard-accessible project detail dialogs and mobile navigation.
-- Email enquiry builder and copy-email/brief actions. The form opens a mail draft; it does not send or store enquiries. Visitors need their own email app to send it.
+- Contact enquiries submit directly to FormSubmit for delivery to `neha@nehaaisolution.in`, without opening an email app. Includes pending/success/error states, duplicate-submit prevention and a 20-second timeout. Failed submissions keep the visitor's details and offer an email draft/copy fallback.
 - Responsive desktop and mobile layouts and project link fallback when JavaScript is disabled.
-- Original SVG forest artwork and CSS product illustrations. These are illustrative previews, not screenshots of the apps.
+- Original SVG railway artwork and CSS product illustrations. Every tile, preview, miniature UI and station sign shares its station's color palette. These are illustrative previews, not screenshots of the apps.
 
 ## Deployment
 
@@ -36,7 +36,17 @@ The [GitHub Actions workflow](.github/workflows/deploy.yml) runs unit tests, bui
 
 Enable **Settings > Pages > Source > GitHub Actions**. GitHub Pages on a private repository requires an eligible paid plan; a public repository works on the free plan. The site uses relative asset links so it works at a repository subpath as well as a custom domain.
 
-Only `dist` is published. The contact form has no backend. DM Sans and Manrope load from Google Fonts with local system/Georgia fallbacks if unavailable.
+Only `dist` is published. FormSubmit provides the contact form's email delivery backend; no SMTP credentials or API secrets are shipped to the browser. DM Sans and Manrope load from Google Fonts with local system/Georgia fallbacks if unavailable.
+
+### Contact email activation
+
+The form posts to `https://formsubmit.co/ajax/neha@nehaaisolution.in`. Without JavaScript, it posts to FormSubmit's standard endpoint and uses the provider's confirmation/CAPTCHA page. An empty honeypot field helps filter bots; CAPTCHA is not explicitly disabled.
+
+The recipient must have a working mailbox and click FormSubmit's one-time activation link before enquiries can be delivered. Check the inbox and spam folder after the first submission. DNS MX records alone do not create the mailbox. Changing the recipient requires activation for the new address.
+
+Visitors are informed that their details are processed by FormSubmit, which retains submissions for 30 days. A successful API response means the provider accepted the submission, not that inbox delivery has been independently confirmed. The website does not keep enquiries in browser storage. FormSubmit can reject or rate-limit requests; errors stay visible and provide manual email/copy alternatives.
+
+Browser tests intercept email requests so tests and CI never send real enquiries. They cover exact submitted fields, both provider success formats, HTTP/network/JSON/activation errors, retries, duplicate submissions, real request timeouts and the no-JavaScript form.
 
 ### Custom domain (Hostinger DNS, GitHub Pages hosting)
 

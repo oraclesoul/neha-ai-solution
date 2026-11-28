@@ -47,7 +47,8 @@ test('Section navigation and local assets resolve; no JavaScript still exposes a
   }
   const fallback = html.match(/<noscript>([\s\S]+?)<\/noscript>/)[1];
   for (const project of projects) assert.ok(fallback.includes(project.url));
-  assert.ok(html.includes('Nothing is submitted or stored'));
+  assert.ok(html.includes('action="https://formsubmit.co/neha@nehaaisolution.in" method="POST"'));
+  assert.ok(html.includes('FormSubmit retains submissions for 30 days'));
   assert.ok(html.includes('type="email"'));
 });
 
