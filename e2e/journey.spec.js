@@ -35,7 +35,7 @@ test('Monkey physically follows scrolling through every project and back to the 
   expect(errors).toEqual([]);
 });
 
-test('Pause freezes the guide, resume catches up, reduced motion stays static', async ({ page }) => {
+test('Pause freezes the guide; reduced motion removes ambient animation but still tracks scrolling', async ({ page }) => {
   await page.goto('/');
   const monkey = page.locator('#trail-monkey');
   const button = page.locator('#motion-toggle');
@@ -50,12 +50,17 @@ test('Pause freezes the guide, resume catches up, reduced motion stays static', 
   await expect(button).toHaveAttribute('aria-pressed', 'false');
   await expect.poll(async () => monkey.evaluate(element => element.getBoundingClientRect().top)).toBeGreaterThan(pausedTop);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect(button).toBeDisabled();
+  await expect(button).toBeEnabled();
   const reducedTop = await monkey.evaluate(element => element.getBoundingClientRect().top);
   await scrollToStop(page, '#project-formfit');
   await expect(monkey).toHaveAttribute('data-stop', 'project-formfit');
-  expect(await monkey.evaluate(element => element.getBoundingClientRect().top)).toBe(reducedTop);
+  expect(await monkey.evaluate(element => element.getBoundingClientRect().top)).toBeLessThan(reducedTop);
   expect(await page.locator('.monkey-swing').evaluate(element => getComputedStyle(element).animationName)).toBe('none');
+  await button.click();
+  const frozenTop = await monkey.evaluate(element => element.getBoundingClientRect().top);
+  await scrollToStop(page, '#project-airwise');
+  await expect(monkey).toHaveAttribute('data-stop', 'project-airwise');
+  expect(await monkey.evaluate(element => element.getBoundingClientRect().top)).toBe(frozenTop);
 });
 
 test('Readable mobile and desktop layouts reserve space for the guide, with no horizontal overflow', async ({ page }) => {
@@ -63,14 +68,19 @@ test('Readable mobile and desktop layouts reserve space for the guide, with no h
   for (const width of [320, 375, 390, 540, 600, 601, 768, 900, 1024, 1280, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await expect.poll(() => page.evaluate(() => Math.abs(document.querySelector('.header').getBoundingClientRect().bottom - document.querySelector('.trail-rope').getBoundingClientRect().top))).toBeLessThanOrEqual(1);
     const layout = await page.evaluate(() => ({
       client: document.documentElement.clientWidth,
       scroll: document.documentElement.scrollWidth,
+      headerLeft: document.querySelector('.header').getBoundingClientRect().left,
+      headerRight: document.querySelector('.header').getBoundingClientRect().right,
       mainLeft: document.querySelector('main').getBoundingClientRect().left,
       monkeyRight: document.querySelector('#trail-monkey').getBoundingClientRect().right,
       copySizes: [...document.querySelectorAll('.hero-copy>p, .project-info p, .service-card p, .steps p, input, textarea')].map(element => parseFloat(getComputedStyle(element).fontSize))
     }));
     expect(layout.scroll, `Overflow at ${width}px`).toBeLessThanOrEqual(layout.client);
+    expect(layout.headerLeft).toBe(0);
+    expect(layout.headerRight).toBe(layout.client);
     expect(layout.monkeyRight, `Guide overlaps content at ${width}px`).toBeLessThan(layout.mainLeft);
     expect(Math.min(...layout.copySizes), `Copy too small at ${width}px`).toBeGreaterThanOrEqual(16);
     if (width <= 600) {
@@ -83,6 +93,24 @@ test('Readable mobile and desktop layouts reserve space for the guide, with no h
   }
   expect(await page.locator('#home').evaluate(element => element.getBoundingClientRect().height)).toBeLessThan(520);
   expect(await page.locator('#work').evaluate(element => element.getBoundingClientRect().top < document.querySelector('#services').getBoundingClientRect().top)).toBe(true);
+});
+
+test('Guide moves with reduced motion enabled on load even when animation frames are unavailable', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => { window.requestAnimationFrame = () => 0; });
+  await page.goto('/');
+  const monkey = page.locator('#trail-monkey');
+  await expect(monkey).toHaveAttribute('data-stop', 'home');
+  await expect(page.locator('#motion-toggle')).toBeEnabled();
+  await expect(page.locator('#motion-toggle')).toHaveAttribute('aria-pressed', 'false');
+  const initialTop = await monkey.evaluate(element => element.getBoundingClientRect().top);
+  await page.mouse.wheel(0, 700);
+  await expect.poll(async () => Number(await monkey.getAttribute('data-progress'))).toBeGreaterThan(0);
+  await expect.poll(async () => monkey.evaluate(element => element.getBoundingClientRect().top)).toBeGreaterThan(initialTop);
+  await scrollToStop(page, '#project-scanly');
+  await expect(monkey).toHaveAttribute('data-stop', 'project-scanly');
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await expect(monkey).toHaveAttribute('data-progress', '0');
 });
 
 test('Filters rebuild journey stops; project dialogs, direct links, mobile navigation and enquiry still work', async ({ page }) => {

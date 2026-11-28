@@ -11,18 +11,18 @@ export function getCurrentStop(stops, position) {
   return current;
 }
 
-export function initialiseJourney(isPaused) {
+export function initialiseJourney(isPaused, isReducedMotion) {
   const track = document.querySelector('.trail-track');
   const rope = document.querySelector('#vine-path');
   const monkey = document.querySelector('#trail-monkey');
   const label = document.querySelector('#journey-label');
   const progressLabel = document.querySelector('#journey-progress');
   const canopy = document.querySelector('.forest-canopy');
+  const header = document.querySelector('.header');
   const pathLength = rope.getTotalLength();
   let stops = [];
   let bounds;
   let scrollRange = 0;
-  let frame = 0;
   let activeElement;
   let lastProgress = 0;
   let displayedProgress = 0;
@@ -35,7 +35,6 @@ export function initialiseJourney(isPaused) {
   }
 
   function update() {
-    frame = 0;
     const progress = getScrollProgress(window.scrollY, scrollRange);
     progressLabel.textContent = `${Math.round(progress * 100)}%`;
     const current = getCurrentStop(stops, window.scrollY + window.innerHeight * .35);
@@ -48,18 +47,15 @@ export function initialiseJourney(isPaused) {
     }
     if (!isPaused()) {
       placeMonkey(progress);
-      monkey.style.setProperty('--climb-lean', `${Math.min(9, Math.max(-9, (progress - lastProgress) * 600))}deg`);
-      canopy.style.setProperty('--canopy-shift', `${progress * -24}px`);
+      monkey.style.setProperty('--climb-lean', `${isReducedMotion() ? 0 : Math.min(9, Math.max(-9, (progress - lastProgress) * 600))}deg`);
+      canopy.style.setProperty('--canopy-shift', `${isReducedMotion() ? 0 : progress * -24}px`);
       displayedProgress = progress;
     }
     lastProgress = progress;
   }
 
-  function requestUpdate() {
-    if (!frame) frame = requestAnimationFrame(update);
-  }
-
   function refresh() {
+    document.documentElement.style.setProperty('--header-height', `${header.getBoundingClientRect().height}px`);
     bounds = track.getBoundingClientRect();
     placeMonkey(displayedProgress);
     scrollRange = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
@@ -69,16 +65,18 @@ export function initialiseJourney(isPaused) {
       label: element.dataset.journeyLabel,
       top: element.getBoundingClientRect().top + window.scrollY
     }));
-    requestUpdate();
+    update();
   }
 
-  // Keep the initial grip on the rope even when reduced motion is already enabled.
   bounds = track.getBoundingClientRect();
   placeMonkey(0);
-  window.addEventListener('scroll', requestUpdate, { passive: true });
+  // Scroll events already coalesce; don't depend on animation frames in embedded or throttled views.
+  window.addEventListener('scroll', update, { passive: true });
   window.addEventListener('resize', refresh);
   window.addEventListener('pageshow', refresh);
-  new ResizeObserver(refresh).observe(document.querySelector('main'));
+  const observer = new ResizeObserver(refresh);
+  observer.observe(document.querySelector('main'));
+  observer.observe(header);
   document.fonts.ready.then(refresh);
   refresh();
   return refresh;

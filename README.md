@@ -19,9 +19,9 @@ Preview at `http://127.0.0.1:4173`. To serve the built site, run `node scripts/s
 
 ## Features
 
-- A full-page forest environment with a scroll-linked monkey climbing a continuous vine. The guide follows progress, identifies the current section/project and highlights the project being explored.
+- A midnight-teal forest with warm copper accents and a full-width navbar that anchors the monkey's continuous rope. The guide follows progress, identifies the current section/project and highlights the project being explored.
 - Compact introductory directory, larger readable type and work-first project rows. The monkey occupies a reserved gutter, never covering the app links or contact form.
-- A persistent header motion toggle freezes the monkey and ambient animation. System reduced-motion preferences disable animation while the current section and progress remain available.
+- A persistent header "Pause guide" toggle freezes the monkey and ambient animation. System reduced-motion preferences disable idle swinging, fireflies, parallax and easing, but the guide still directly tracks scrolling. The pause control remains available. Scroll updates do not depend on animation frames, including in throttled/embedded previews.
 - Five filterable projects. Web projects open their live sites; Android projects link directly to released APKs, not repository pages.
 - Keyboard-accessible project detail dialogs and mobile navigation.
 - Email enquiry builder and copy-email/brief actions. The form opens a mail draft; it does not send or store enquiries. Visitors need their own email app to send it.

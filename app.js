@@ -84,13 +84,13 @@ desktopQuery.addEventListener('change', event => { if (event.matches) closeMenu(
 
 const motionButton = document.querySelector('#motion-toggle');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-let paused = reducedMotion.matches;
+let paused = false;
 function updateMotion() {
-  document.body.classList.toggle('motion-paused', paused);
+  document.body.classList.toggle('motion-paused', paused || reducedMotion.matches);
   motionButton.setAttribute('aria-pressed', String(paused));
-  motionButton.setAttribute('aria-label', reducedMotion.matches ? 'Forest animation disabled by reduced motion preference' : paused ? 'Resume forest animation' : 'Pause forest animation');
-  document.querySelector('#motion-label').textContent = reducedMotion.matches ? 'Reduced motion' : paused ? 'Resume motion' : 'Pause motion';
-  motionButton.disabled = reducedMotion.matches;
+  motionButton.setAttribute('aria-label', paused ? 'Resume scroll guide and forest animation' : 'Pause scroll guide and forest animation');
+  document.querySelector('#motion-label').textContent = paused ? 'Resume guide' : 'Pause guide';
+  motionButton.title = reducedMotion.matches ? 'Reduced motion is on: ambient effects are disabled. The guide tracks scrolling directly. You can pause it here.' : 'Pause or resume the scrolling guide and ambient forest effects.';
   refreshJourney();
 }
 updateMotion();
@@ -98,8 +98,8 @@ motionButton.addEventListener('click', () => {
   paused = !paused;
   updateMotion();
 });
-reducedMotion.addEventListener('change', event => { paused = event.matches; updateMotion(); });
-refreshJourney = initialiseJourney(() => paused || reducedMotion.matches);
+reducedMotion.addEventListener('change', updateMotion);
+refreshJourney = initialiseJourney(() => paused, () => reducedMotion.matches);
 
 document.querySelectorAll('[data-service-link]').forEach(link => link.addEventListener('click', () => {
   document.querySelector('#service-select').value = link.dataset.serviceLink;
