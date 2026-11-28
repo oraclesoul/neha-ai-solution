@@ -1,5 +1,14 @@
 export const projects = [
   {
+    id: 'papertrail', name: 'Papertrail', category: 'web', platform: 'BROWSER / LOCAL AI',
+    url: 'https://papertrail-oraclesoul.pages.dev', preview: 'papertrail',
+    description: 'Your documents, in conversation. Find answers with source passages and optional local AI.',
+    detail: 'A private, browser-local document workspace for PDFs, text, Markdown, Word documents and spreadsheets. Search your documents with exact source passages, or enable AI that runs on your device using the CPU or a compatible GPU. Documents and questions stay in your browser.',
+    features: ['Answers with original source passages', 'Optional on-device AI, no API key required', 'Documents and conversations saved locally'],
+    action: 'Open app',
+    note: 'Sources-only search needs no AI model. AI mode requires an initial model download and sufficient device memory; GPU mode needs compatible WebGPU hardware. Scanned PDFs need OCR first. Browser-local data is not encrypted.'
+  },
+  {
     id: 'doodledeck', name: 'DoodleDeck', category: 'web', platform: 'BROWSER',
     url: 'https://doodledeck.pages.dev', preview: 'doodle',
     description: 'A little space for your big ideas. A private, browser-local drawing studio.',

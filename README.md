@@ -23,7 +23,7 @@ Preview at `http://127.0.0.1:4173`. To serve the built site, run `node scripts/s
 - Compact introductory directory, larger readable type and work-first project rows in a centered responsive layout.
 - A small AI robot patrols left to right and back continuously along the viewport bottom. Clicking or activating it with the keyboard opens the contact section. It pauses on hover/focus so it is easy to click.
 - A persistent header animation toggle pauses ambient fireflies and the robot. System reduced-motion preferences disable animations and easing, keeping the contact robot stationary and clickable.
-- Five filterable projects. Web projects open their live sites; Android projects link directly to released APKs, not repository pages.
+- Six filterable projects, including Papertrail's browser-local document chat with source passages and optional on-device AI. Web projects open their live sites; Android projects link directly to released APKs, not repository pages.
 - Keyboard-accessible project detail dialogs and mobile navigation.
 - Email enquiry builder and copy-email/brief actions. The form opens a mail draft; it does not send or store enquiries. Visitors need their own email app to send it.
 - Responsive desktop and mobile layouts and project link fallback when JavaScript is disabled.
@@ -59,6 +59,6 @@ This site deploys through GitHub Actions: its custom domain is stored in GitHub 
 
 ## Updating the portfolio
 
-Edit [projects.js](projects.js) to change names, descriptions and direct live/download URLs. For new projects, add an entry and matching illustration in [app.js](app.js), update filter counts and the no-JavaScript links in [index.html](index.html), and update the five-project test in [tests/site.test.js](tests/site.test.js).
+Edit [projects.js](projects.js) to change names, descriptions and direct live/download URLs. For new projects, add an entry and matching illustration in [app.js](app.js) and [styles.css](styles.css), update filter counts, the directory copy and the no-JavaScript links in [index.html](index.html), and update the project counts and identities in [tests/site.test.js](tests/site.test.js) and [e2e/site.spec.js](e2e/site.spec.js).
 
 The enquiry email is `neha@nehaaisolution.in`. Configure the mailbox with your email provider; static hosting does not create it. Preserve its DNS records when connecting the custom domain.

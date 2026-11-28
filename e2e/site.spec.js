@@ -5,7 +5,10 @@ test('Website remains centered, readable and free of the scroll guide at every s
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/');
   await expect(page.locator('#trail-monkey, .trail-rope, .vine-journey, #journey-progress')).toHaveCount(0);
-  await expect(page.locator('.project-card')).toHaveCount(5);
+  await expect(page.locator('.project-card')).toHaveCount(6);
+  await expect(page.locator('[data-filter="all"] span')).toHaveText('6');
+  await expect(page.locator('[data-filter="web"] span')).toHaveText('3');
+  await expect(page.locator('#project-count')).toHaveText("6 things we've brought to life");
   for (const width of [320, 375, 390, 540, 600, 601, 768, 900, 1024, 1280, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     const layout = await page.evaluate(() => {
@@ -117,8 +120,20 @@ test('Project filters, direct links, dialogs, mobile navigation and contact enqu
   await page.keyboard.press('Escape');
   await expect(page.locator('[data-project="scanly"]')).toBeFocused();
   await page.locator('[data-filter="web"]').click();
-  await expect(page.locator('.project-card')).toHaveCount(2);
-  expect(await page.locator('.project-open').evaluateAll(links => links.map(link => link.href))).toEqual(['https://doodledeck.pages.dev/', 'https://formfit-photo.pages.dev/']);
+  await expect(page.locator('.project-card')).toHaveCount(3);
+  await expect(page.locator('#project-count')).toHaveText("3 things we've brought to life");
+  expect(await page.locator('.project-open').evaluateAll(links => links.map(link => link.href))).toEqual(['https://papertrail-oraclesoul.pages.dev/', 'https://doodledeck.pages.dev/', 'https://formfit-photo.pages.dev/']);
+  await expect(page.locator('#project-papertrail h3')).toHaveText('Papertrail');
+  await expect(page.locator('#project-papertrail .mini-browser')).toContainText('Ask your documents');
+  await page.locator('[data-project="papertrail"]').click();
+  await expect(page.locator('#dialog-title')).toHaveText('Papertrail');
+  await expect(page.locator('#dialog-content ul')).toContainText('Optional on-device AI');
+  await expect(page.locator('#dialog-content .download-note')).toContainText('initial model download');
+  await expect(page.locator('#dialog-content a')).toHaveAttribute('href', 'https://papertrail-oraclesoul.pages.dev');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[data-project="papertrail"]')).toBeFocused();
+  await page.locator('[data-filter="all"]').click();
+  await expect(page.locator('.project-card')).toHaveCount(6);
   await page.locator('[data-service-link="AI automation"]').click();
   await expect(page.locator('#service-select')).toHaveValue('AI automation');
   await page.locator('input[name="name"]').fill('Client & Co');

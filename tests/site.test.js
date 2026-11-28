@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { readFile, access } from 'node:fs/promises';
 import { projects, filterProjects, createEmailDraft } from '../projects.js';
 
-test('Five real projects with live website or direct APK links, never repository destinations', () => {
-  assert.equal(projects.length, 5);
-  assert.equal(new Set(projects.map(project => project.id)).size, 5);
+test('Six real projects with live website or direct APK links, never repository destinations', () => {
+  assert.equal(projects.length, 6);
+  assert.equal(new Set(projects.map(project => project.id)).size, 6);
   for (const project of projects) {
     assert.equal(new URL(project.url).protocol, 'https:');
     if (project.category === 'android') {
@@ -20,8 +20,8 @@ test('Five real projects with live website or direct APK links, never repository
 });
 
 test('Project filters return the correct identities and counts', () => {
-  assert.equal(filterProjects('all').length, 5);
-  assert.deepEqual(filterProjects('web').map(project => project.id), ['doodledeck', 'formfit']);
+  assert.equal(filterProjects('all').length, 6);
+  assert.deepEqual(filterProjects('web').map(project => project.id), ['papertrail', 'doodledeck', 'formfit']);
   assert.deepEqual(filterProjects('android').map(project => project.id), ['simpleview', 'scanly', 'airwise']);
   assert.equal(filterProjects('invalid').length, 0);
 });
